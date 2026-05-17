@@ -3,10 +3,13 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 
 export const connectDB = async () => {
   try {
-    let mongoUri = process.env.MONGO_URI as string;
+    let mongoUri = process.env.MONGO_URI || '';
     
-    // Fallback to memory server if we're trying to connect to local docker mongo but docker isn't running
-    if (mongoUri.includes('mongo:27017')) {
+    // Fallback to memory server if we're trying to connect to local docker mongo but docker isn't running or no URI provided
+    if (!mongoUri || mongoUri.includes('mongo:27017') || mongoUri.includes('localhost')) {
+      if (process.env.NODE_ENV === 'production') {
+         throw new Error("Cannot use mongodb-memory-server in production. Please provide a valid MONGO_URI.");
+      }
       console.log('Using in-memory MongoDB for local development since Docker is not available.');
       const mongod = await MongoMemoryServer.create();
       mongoUri = mongod.getUri();
